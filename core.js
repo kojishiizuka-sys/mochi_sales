@@ -80,6 +80,13 @@
     if (/配/.test(v)) return '配達';
     return '';
   }
+  // 住所の見せ方：文京区内は町名から、都内のほかの区市は区市名から、都外は全部
+  const HOME_WARD = '文京区';
+  function addrOf(v) {
+    let s = norm(v).replace(/\s+/g, ' ').replace(/(\d)\s*[-‐‑‒–—―−ー]\s*(?=\d)/g, '$1-').replace(/^東京都\s*/, '');
+    if (s.startsWith(HOME_WARD)) s = s.slice(HOME_WARD.length).trim();
+    return s;
+  }
   const fmtPhone = (v) => (norm(v).match(/\d+/g) || []).join('-');
   // 列名は多少ちがっても拾う（全角・半角の違いは無視）
   const COLS = {
@@ -93,7 +100,7 @@
     return col;
   }
   function buildOrders(table, opts) {
-    const { toDate, areaOf } = root.OrderImport || opts.lib;
+    const { toDate } = root.OrderImport || opts.lib;
     const problems = [];
     const hi = table.findIndex((r) => { if (!r) return false; const c = findCols([...r]); return c.date != null && c.name != null && c.n != null; });
     if (hi < 0) return { orders: [], problems: ['見出しの行（日付・得意先名・商品名）が見つかりません'], noKind: 0 };
@@ -114,7 +121,7 @@
       // コードが共通（その他のお客様など）でも別の人を混ぜないよう、名前と電話も合わせて1人とみなす
       const id = ['mochi', date, kind, code, name.replace(/\s/g, ''), phone, no].join('_').slice(0, 120);
       let o = map.get(id);
-      if (!o) map.set(id, (o = { id, date, kind, name, kana: toKata(norm(g('kana'))), code, phone, area: areaOf(g('addr')), time: str(g('time')), note: '', paid: true, items: [] }));
+      if (!o) map.set(id, (o = { id, date, kind, name, kana: toKata(norm(g('kana'))), code, phone, area: addrOf(g('addr')), time: str(g('time')), note: '', paid: true, items: [] }));
       const n2 = str(g('n2')), same = o.items.find((x) => x.n === n && x.n2 === n2);
       if (same) same.q += q; else o.items.push({ n, n2, q });
       const note = str(g('note'));
@@ -163,6 +170,6 @@
     return plan;
   }
 
-  const api = { KINDS, GYOS, itemKey, applyChanges, norm, toKata, kanaKey, gyoOf, byKana, isOpen, leftItems, totals, kindOf, fmtPhone, buildOrders, mergeFiles, planImport, srcOf };
+  const api = { KINDS, GYOS, itemKey, applyChanges, norm, toKata, kanaKey, gyoOf, byKana, isOpen, leftItems, totals, kindOf, addrOf, fmtPhone, buildOrders, mergeFiles, planImport, srcOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof window !== 'undefined' ? window : this);

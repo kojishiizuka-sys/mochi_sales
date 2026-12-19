@@ -20,8 +20,8 @@
     <button id="cfgBtn" class="icon" type="button" aria-label="設定">⚙</button>
   </header>
   <nav class="tabs">
-    <button type="button" data-tab="goods">残りの商品</button>
     <button type="button" data-tab="cust">お客様</button>
+    <button type="button" data-tab="goods">残りの商品</button>
   </nav>
   <div class="kinds" id="kinds"></div>
 </div>
@@ -38,14 +38,6 @@
   <button type="button" id="past" class="past" hidden></button>
 
   <div id="views">
-    <section id="viewGoods">
-      <div class="filters">
-        <label class="chip"><input type="checkbox" id="fltZero"> 残り0も表示</label>
-        <button type="button" id="outBtn" class="chip">🖨 印刷・共有</button>
-      </div>
-      <p id="gSummary" class="summary"></p>
-      <div id="gList" class="cards"></div>
-    </section>
     <section id="viewCust">
       <input id="q" type="search" placeholder="お名前・フリガナ・電話番号で探す" autocomplete="off">
       <div class="filters">
@@ -54,6 +46,14 @@
       </div>
       <p id="cSummary" class="summary"></p>
       <div id="cList" class="cards"></div>
+    </section>
+    <section id="viewGoods">
+      <div class="filters">
+        <label class="chip"><input type="checkbox" id="fltZero"> 残り0も表示</label>
+        <button type="button" id="outBtn" class="chip">🖨 印刷・共有</button>
+      </div>
+      <p id="gSummary" class="summary"></p>
+      <div id="gList" class="cards"></div>
     </section>
   </div>
 </main>
@@ -72,7 +72,7 @@
     <div class="field"><span class="lab">商品</span><div id="fItems"></div><button type="button" id="fAdd" class="small">＋ 商品を足す</button></div>
     <div class="field"><label class="lab" for="fPhone">電話番号</label><input id="fPhone" inputmode="tel" maxlength="30"></div>
     <div class="field"><label class="lab" for="fTime">時間</label><input id="fTime" maxlength="40"></div>
-    <div class="field"><label class="lab" for="fArea">地域</label><input id="fArea" maxlength="60"></div>
+    <div class="field"><label class="lab" for="fArea">住所</label><input id="fArea" maxlength="120"></div>
     <div class="field"><label class="lab" for="fNote">備考</label><textarea id="fNote" rows="2" maxlength="400"></textarea></div>
     <label class="check"><input type="checkbox" id="fPaid"> 入金済み</label>
     <div class="actions"><button type="button" data-close>閉じる</button><button type="submit" class="primary">保存</button></div>
@@ -113,6 +113,14 @@
     <p class="hint">未完了の分だけです。コピーして LINE などに貼れます。印刷は、残りの商品とお客様の一覧（五十音順）が出ます。</p>
     <textarea id="outText" rows="12" readonly></textarea>
     <div class="actions"><button type="button" data-close>閉じる</button><button type="button" id="outCopy">コピー</button><button type="button" id="outPrint" class="primary">印刷・PDF</button></div>
+  </div>
+</dialog>
+
+<dialog id="askDlg">
+  <div class="outbox">
+    <h2 id="askTitle"></h2>
+    <p id="askText"></p>
+    <div class="actions"><button type="button" data-close autofocus>やめる</button><button type="button" id="askYes" class="primary"></button></div>
   </div>
 </dialog>
 

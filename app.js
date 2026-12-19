@@ -31,7 +31,7 @@
   let queue = DEMO ? [] : store.get('queue', []); // まだサーバーに送れていない操作
   let rev = store.get('rev', '');
   let backupAt = store.get('backup', '');
-  const ui = Object.assign({ open: true, void: false, zero: false, kind: '', tab: 'goods' }, store.get('ui', {}));
+  const ui = Object.assign({ open: true, void: false, zero: false, kind: '' }, store.get('ui', {}), { tab: 'cust' }); // 起動したときは、いつも「お客様」から
   const saveUi = () => store.set('ui', ui);
   let viewDate = today(), picked = false; // 'all' は全日
   let expanded = '', query = '';
@@ -137,7 +137,8 @@
     const cnt = (k) => live.filter((r) => (!k || r.kind === k) && C.isOpen(r)).length;
     $('#kinds').innerHTML = ['', ...C.KINDS].map((k) => `<button type="button" data-kind="${k}" class="${ui.kind === k ? 'on' : ''}" aria-pressed="${ui.kind === k}">${k || '全部'}<b><small>残</small> ${cnt(k)}<small>件</small></b></button>`).join('');
     const sun = viewDate !== 'all' && ymd(viewDate).getDay() === 0;
-    $('#dateLabel').innerHTML = `${sun ? '<span class="hol">' : '<span>'}${esc(dateTitle())}</span>${viewDate === today() ? '<span class="today">今日</span>' : ''}`;
+    $('#dateLabel').innerHTML = `${sun ? '<span class="hol">' : '<span>'}${esc(dateTitle())}</span>`;
+    $('#todayBtn').classList.toggle('on', viewDate === today());
     $('#dateInput').value = viewDate === 'all' ? '' : viewDate;
     $('#allBtn').classList.toggle('on', viewDate === 'all');
     const old = rows.filter((r) => r.date < today() && C.isOpen(r));
@@ -179,7 +180,7 @@
     $('#gyo').innerHTML = C.GYOS.map((y) => `<button type="button" data-g="${y}"${has.has(y) ? '' : ' disabled'}>${y}</button>`).join('');
   }
   function cardHtml(r) {
-    const place = [viewDate === 'all' ? `<b>${fmtDate(r.date)}</b>` : '', esc(r.area && r.kind !== '店頭' ? r.area : ''), r.time ? `<span class="time">${esc(r.time)}</span>` : ''].filter(Boolean).join(' ・ ');
+    const place = [viewDate === 'all' ? `<b>${fmtDate(r.date)}</b>` : '', esc(r.area), r.time ? `<span class="time">${esc(r.time)}</span>` : ''].filter(Boolean).join(' ・ ');
     const on = (c) => (c ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"');
     return `<article class="card${r.void ? ' void' : r.done ? ' done' : r.prep ? ' prep' : ''}" data-id="${esc(r.id)}">
       <div class="top"><span class="place">${place}</span><span class="k k${r.kind}">${r.kind}</span></div>
@@ -193,11 +194,22 @@
   // ------------------------------------------------------------ 操作
   const find = (id) => rows.find((r) => r.id === id);
   const change = (id, changes) => queueOps([{ t: 'update', id, changes }]);
+  // 入金は、確認してから変える
+  let askFn = null;
+  function askPaid(r, to, fn) {
+    $('#askTitle').textContent = to ? '入金済みにしますか？' : '未入金に戻しますか？';
+    $('#askText').innerHTML = `<b>${esc(r.name)} 様</b>（${r.kind}・${fmtDate(r.date)}）<br>${r.items.map((i) => `${esc(full(i))} ×${i.q}`).join('<br>')}`;
+    $('#askYes').textContent = to ? '入金済みにする' : '未入金に戻す';
+    $('#askYes').classList.toggle('back', !to);
+    askFn = fn;
+    $('#askDlg').showModal();
+  }
+  $('#askYes').addEventListener('click', () => { const f = askFn; askFn = null; $('#askDlg').close(); if (f) f(); });
   let lastDone = 0;
   function act(id, a) {
     const r = find(id);
     if (!r || r.void) return;
-    if (a === 'paid') change(id, { paid: !r.paid });
+    if (a === 'paid') askPaid(r, !r.paid, () => { change(id, { paid: !r.paid }); if ($('#detDlg').open) drawDet(); });
     else if (a === 'prep') { if (r.done) toast('先に「完了」を外してください'); else change(id, { prep: !r.prep }); }
     else if (a === 'done') {
       lastDone = Date.now();
@@ -313,7 +325,9 @@
         ch.items = items;
         if (cur.done) { ch.done = false; msg = '商品が変わったので、未完了に戻しました'; }
       }
-      if (Object.keys(ch).length) queueOps([{ t: 'update', id: cur.id, changes: ch }]);
+      const save = () => { if (Object.keys(ch).length) queueOps([{ t: 'update', id: cur.id, changes: ch }]); $('#formDlg').close(); toast(msg); };
+      if (ch.paid !== undefined) askPaid(Object.assign({}, cur, v, { items }), ch.paid, save); else save();
+      return;
     } else {
       queueOps([{ t: 'create', row: Object.assign({ id: 'app_' + uid(), code: '', items: items.map((i) => Object.assign({ h: 0 }, i)), prep: false, done: false, void: false, reason: '', src: '' }, v) }]);
     }
@@ -399,7 +413,7 @@
   $('#outPrint').addEventListener('click', () => {
     const list = openRows(), h = `${dateTitle()}・${ui.kind || '全部'}`;
     $('#printSheet').innerHTML = `<h1>${esc(h)} 残りの商品</h1><table><thead><tr><th>商品</th><th class="r">残り</th>${ui.kind ? '' : C.KINDS.map((k) => `<th class="r">${k}</th>`).join('')}</tr></thead><tbody>${C.totals(list).filter((t) => t.left).map((t) => `<tr><td>${esc(full(t))}</td><td class="r"><b>${t.left}</b></td>${ui.kind ? '' : C.KINDS.map((k) => `<td class="r">${t.by[k] || ''}</td>`).join('')}</tr>`).join('')}</tbody></table>
-      <h1>${esc(h)} 未完了のお客様（${list.length}件・五十音順）</h1><table><thead><tr><th>お名前</th><th class="nw">区分</th><th>商品</th><th>備考</th><th>電話</th><th class="nw">入金</th><th class="nw">完了</th></tr></thead><tbody>${list.map((r) => `<tr><td><small>${esc(r.kana)}</small><br><b>${esc(r.name)}</b></td><td class="nw">${r.kind}${viewDate === 'all' ? '<br>' + fmtDate(r.date) : ''}</td><td>${C.leftItems(r).map((i) => `${esc(full(i))} <b>×${i.q}</b>`).join('<br>')}</td><td>${esc([r.time, r.kind === '店頭' ? '' : r.area, r.note].filter(Boolean).join(' '))}</td><td class="nw">${esc(r.phone)}</td><td>${r.paid ? '済' : '☐'}</td><td>☐</td></tr>`).join('')}</tbody></table>`;
+      <h1>${esc(h)} 未完了のお客様（${list.length}件・五十音順）</h1><table><thead><tr><th>お名前</th><th class="nw">区分</th><th>商品</th><th>備考</th><th>電話</th><th class="nw">入金</th><th class="nw">完了</th></tr></thead><tbody>${list.map((r) => `<tr><td><small>${esc(r.kana)}</small><br><b>${esc(r.name)}</b></td><td class="nw">${r.kind}${viewDate === 'all' ? '<br>' + fmtDate(r.date) : ''}</td><td>${C.leftItems(r).map((i) => `${esc(full(i))} <b>×${i.q}</b>`).join('<br>')}</td><td>${esc([r.time, r.area, r.note].filter(Boolean).join(' '))}</td><td class="nw">${esc(r.phone)}</td><td>${r.paid ? '済' : '☐'}</td><td>☐</td></tr>`).join('')}</tbody></table>`;
     window.print();
   });
 
@@ -449,7 +463,7 @@
     toastTimer = setTimeout(() => el.classList.remove('show', 'act'), fn ? 6000 : 3500);
   }
   $('#toast button').addEventListener('click', () => { const f = undo; undo = null; $('#toast').classList.remove('show', 'act'); if (f) { f(); if ($('#detDlg').open) drawDet(); } });
-  document.querySelectorAll('dialog').forEach((d) => d.addEventListener('close', () => document.body.appendChild($('#toast'))));
+  document.querySelectorAll('dialog').forEach((d) => d.addEventListener('close', () => (document.querySelector('dialog[open]') || document.body).appendChild($('#toast'))));
 
   // ------------------------------------------------------------ 起動
   const release = () => setTimeout(() => { touching = false; if (dirty) { dirty = false; render(); } }, 60);
