@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>餅販売</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2b4f7a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="餅販売">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="head">
+  <header class="bar">
+    <h1>餅販売</h1>
+    <button id="syncBtn" class="sync" type="button" aria-label="今すぐ同期">…</button>
+    <button id="cfgBtn" class="icon" type="button" aria-label="設定">⚙</button>
+  </header>
+  <nav class="tabs">
+    <button type="button" data-tab="goods">残りの商品</button>
+    <button type="button" data-tab="cust">お客様</button>
+  </nav>
+  <div class="kinds" id="kinds"></div>
+</div>
+<div id="warn" class="warn" hidden></div>
+
+<main>
+  <div class="datenav">
+    <button type="button" id="prevDay" aria-label="前の日">‹</button>
+    <label class="datepick"><span id="dateLabel"></span><input type="date" id="dateInput"></label>
+    <button type="button" id="nextDay" aria-label="次の日">›</button>
+    <button type="button" id="todayBtn" class="small">今日</button>
+    <button type="button" id="allBtn" class="small">全日</button>
+  </div>
+  <button type="button" id="past" class="past" hidden></button>
+
+  <div id="views">
+    <section id="viewGoods">
+      <div class="filters">
+        <label class="chip"><input type="checkbox" id="fltZero"> 残り0も表示</label>
+        <button type="button" id="outBtn" class="chip">🖨 印刷・共有</button>
+      </div>
+      <p id="gSummary" class="summary"></p>
+      <div id="gList" class="cards"></div>
+    </section>
+    <section id="viewCust">
+      <input id="q" type="search" placeholder="お名前・フリガナ・電話番号で探す" autocomplete="off">
+      <div class="filters">
+        <label class="chip"><input type="checkbox" id="fltOpen"> 未完了のみ</label>
+        <label class="chip"><input type="checkbox" id="fltVoid"> 取消も表示</label>
+      </div>
+      <p id="cSummary" class="summary"></p>
+      <div id="cList" class="cards"></div>
+    </section>
+  </div>
+</main>
+<nav id="gyo" aria-label="五十音で移動"></nav>
+<button id="fab" type="button">＋ 追加</button>
+
+<dialog id="detDlg"><div class="outbox" id="det"></div></dialog>
+
+<dialog id="formDlg">
+  <form id="form" autocomplete="off">
+    <h2 id="formTitle">注文を追加</h2>
+    <div class="field"><span class="lab">受け渡し</span><div class="seg" id="fKinds"></div></div>
+    <div class="field"><label class="lab" for="fDate">日付</label><input type="date" id="fDate" required></div>
+    <div class="field"><label class="lab" for="fName">お名前</label><input id="fName" required maxlength="60"></div>
+    <div class="field"><label class="lab" for="fKana">フリガナ（五十音順に使います）</label><input id="fKana" maxlength="60"></div>
+    <div class="field"><span class="lab">商品</span><div id="fItems"></div><button type="button" id="fAdd" class="small">＋ 商品を足す</button></div>
+    <div class="field"><label class="lab" for="fPhone">電話番号</label><input id="fPhone" inputmode="tel" maxlength="30"></div>
+    <div class="field"><label class="lab" for="fTime">時間</label><input id="fTime" maxlength="40"></div>
+    <div class="field"><label class="lab" for="fArea">地域</label><input id="fArea" maxlength="60"></div>
+    <div class="field"><label class="lab" for="fNote">備考</label><textarea id="fNote" rows="2" maxlength="400"></textarea></div>
+    <label class="check"><input type="checkbox" id="fPaid"> 入金済み</label>
+    <div class="actions"><button type="button" data-close>閉じる</button><button type="submit" class="primary">保存</button></div>
+  </form>
+</dialog>
+
+<dialog id="cfgDlg">
+  <form id="cfgForm" autocomplete="off">
+    <h2>設定</h2>
+    <button type="button" id="impOpen" class="small wide">📥 餅の一覧を取り込む（Excel・CSV）</button>
+    <div class="field"><label class="lab" for="cUser">あなたの名前</label><input id="cUser" required></div>
+    <div class="field"><label class="lab" for="cKey">合言葉</label><input id="cKey" type="password" required></div>
+    <div class="field"><label class="lab" for="cUrl">サーバーのURL</label><input id="cUrl" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec"></div>
+    <p class="hint" id="backupInfo"></p>
+    <div class="actions"><button type="button" data-close>閉じる</button><button type="submit" class="primary">保存して同期</button></div>
+  </form>
+</dialog>
+
+<dialog id="impDlg">
+  <div class="outbox">
+    <h2>餅の一覧を取り込む</h2>
+    <p class="hint">餅販売管理（Access）から出力した Excel（.xlsx）か CSV を選んでください。配達・店頭・郵送のファイルをまとめて選べます。選んだだけでは登録されません。</p>
+    <input type="file" id="impFile" accept=".xlsx,.csv,.txt,text/csv" multiple>
+    <div class="field" id="impKindBox" hidden>
+      <label class="lab" for="impKind">受渡方法が読めない行の区分</label>
+      <select id="impKind"><option value="">取り込まない</option><option>配達</option><option>店頭</option><option>郵送</option></select>
+    </div>
+    <div id="impWarn" class="impwarn" hidden></div>
+    <p id="impSummary" class="summary"></p>
+    <div id="impList" class="implist" hidden></div>
+    <div class="actions"><button type="button" data-close>閉じる</button><button type="button" id="impGo" class="primary" disabled>登録する</button></div>
+  </div>
+</dialog>
+
+<dialog id="outDlg">
+  <div class="outbox">
+    <h2 id="outTitle"></h2>
+    <p class="hint">未完了の分だけです。コピーして LINE などに貼れます。印刷は、残りの商品とお客様の一覧（五十音順）が出ます。</p>
+    <textarea id="outText" rows="12" readonly></textarea>
+    <div class="actions"><button type="button" data-close>閉じる</button><button type="button" id="outCopy">コピー</button><button type="button" id="outPrint" class="primary">印刷・PDF</button></div>
+  </div>
+</dialog>
+
+<div id="printSheet"></div>
+<div id="toast" role="status" aria-live="polite"><span></span><button type="button" hidden>元に戻す</button></div>
+
+<script src="config.js"></script>
+<script src="import.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
